@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tile Map Generator</title>
+
+  <style>
+    :root {
+      --panel-bg: #111827;
+      --body-bg: #1f2937;
+      --text: #f9fafb;
+      --accent: #22d3ee;
+      --line: #064e3b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      margin: 0;
+      background: var(--body-bg);
+      color: var(--text);
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      padding: 18px;
+      border-radius: 12px;
+      width: 340px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      border: 1px solid #374151;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* New Level Browser Style (levels-preview pattern) */
+    #levelBrowser {
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      background: #0b1220;
+      padding: 14px;
+      box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    #levelSelect {
+      width: 100%;
+      padding: 10px 12px;
+      background: #1e293b;
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #levelSelect:focus {
+      border-color: #67e8f9;
+    }
+
+    .question-nav {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .q-btn {
+      width: 64px;
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .q-btn:hover {
+      background: #374151;
+      color: #fff;
+      border-color: #4b5563;
+    }
+
+    .q-btn.active {
+      background: var(--accent);
+      color: #0b1220;
+      border-color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 6px -1px rgba(34, 211, 238, 0.4);
+    }
+
+    .q-btn small {
+      font-size: 9px;
+      font-weight: 400;
+      opacity: 0.9;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    h3 {
+      margin: 20px 0 12px;
+      font-size: 16px;
+      color: var(--accent);
+      border-bottom: 1px solid #334155;
+      padding-bottom: 4px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      background: #0b1220;
+      color: #fff;
+      padding: 7px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 2px;
+      background: #73e1c2;
+      padding: 2px;
+      border-radius: 6px;
+      width: fit-content;
+      overflow: auto;
+      max-width: calc(100vw - 380px);
+      max-height: calc(100vh - 40px);
+    }
+
+    .cell {
+      width: 50px;
+      height: 50px;
+      border: 1px solid var(--line);
+      background-size: 300% 400%;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .tile {
+      width: 40px;
+      height: 40px;
+      border: 1px solid #334155;
+      border-radius: 5px;
+      cursor: grab;
+      background-size: 300% 400%;
+    }
+
+    .selected {
+      outline: 2px solid #facc15;
+      outline-offset: 1px;
+    }
+
+    button {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: var(--accent);
+      color: #0b1220;
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    textarea {
+      width: 100%;
+      height: 260px;
+      margin-top: 10px;
+      border-radius: 6px;
+      border: 1px solid #374151;
+      background: #0b1220;
+      color: #fff;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    textarea.compact {
+      height: 150px;
+    }
+
+    #tiles {
+      display: grid;
+      grid-template-columns: repeat(4, 40px);
+      gap: 6px;
+    }
+
+    .marker-token {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 64px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: grab;
+      user-select: none;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 12px;
+    }
+
+    .marker-token.start {
+      background: #2563eb;
+    }
+
+    .marker-token.home {
+      background: #dc2626;
+    }
+
+    .marker-token.home-correct {
+      background: #16a34a;
+    }
+
+    .marker-token.pet {
+      background: #9333ea;
+    }
+
+    .marker-badge {
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      color: #fff;
+      background: #111827;
+      padding: 0 4px;
+      pointer-events: none;
+    }
+
+    .marker-badge.start {
+      background: #2563eb;
+    }
+
+    .marker-badge.home {
+      background: #dc2626;
+    }
+
+    .marker-badge.home-correct {
+      background: #16a34a;
+    }
+
+    .marker-badge.pet {
+      background: #9333ea;
+    }
+
+    .marker-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .home-item {
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
+      background: #0b1220;
+    }
+
+    .home-item.correct-home {
+      border-color: #16a34a;
+      background: #052e16;
+    }
+
+    .home-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .pos {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="panel">
+
+    <!-- Level Browser (Direct Pattern) -->
+    <div id="levelBrowser">
+      <div style="font-weight:bold; color:var(--accent); margin-bottom:10px; font-size:13px;">📂 Level Selector</div>
+      <select id="levelSelect">
+        <option value="" disabled selected>Mendeteksi levels…</option>
+      </select>
+      <div id="questionNav" class="question-nav"></div>
+    </div>
+
+    <h3>Level Meta</h3>
+    <div class="field">
+      <label for="levelId">ID</label>
+      <input id="levelId" type="number" value="2">
+    </div>
+    <div class="field">
+      <label for="levelTitle">Title</label>
+      <input id="levelTitle" type="text" value="Level 2">
+    </div>
+    <div class="field">
+      <label for="levelQuestion">Question</label>
+      <input id="levelQuestion" type="text" value="1+2">
+    </div>
+
+    <h3>Import JSON</h3>
+    <div class="field">
+      <label for="importQuestionIndex">Question Index (untuk file level)</label>
+      <input id="importQuestionIndex" type="number" min="1" value="1">
+    </div>
+    <div class="field">
+      <label for="jsonFileInput">Pilih File JSON</label>
+      <input id="jsonFileInput" type="file" accept=".json,application/json">
+    </div>
+    <div class="field">
+      <label for="importJson">Paste JSON (question object / level object)</label>
+      <textarea id="importJson" class="compact" placeholder='{
+  "question": "1+2",
+  "map": [...],
+  "start": {"row": 0, "col": 0},
+  "homes": [...]
+}'></textarea>
+    </div>
+    <div class="marker-row">
+      <button id="loadJsonBtn" type="button">Load JSON ke Editor</button>
+      <button class="secondary" id="clearImportBtn" type="button">Clear Input</button>
+    </div>
+    <div class="pos" id="importStatus">Belum ada JSON yang di-load.</div>
+
+    <h3>Grid</h3>
+    <div class="row">
+      <div class="field">
+        <label for="rows">Rows</label>
+        <input id="rows" type="number" min="1" value="8">
+      </div>
+      <div class="field">
+        <label for="cols">Cols</label>
+        <input id="cols" type="number" min="1" value="9">
+      </div>
+    </div>
+    <button onclick="createGrid()">Buat Grid</button>
+
+    <h3>Tiles</h3>
+    <div id="tiles"></div>
+
+    <h3>Markers</h3>
+    <div class="marker-row">
+      <div id="startToken" class="marker-token start" draggable="true">START</div>
+      <button class="secondary" id="clearStartBtn" type="button">Clear Start</button>
+    </div>
+    <div class="pos" id="startPos">Start: belum dipasang</div>
+
+    <div class="marker-row" style="margin-top:10px;">
+      <div id="petToken" class="marker-token pet" draggable="true">KUCING</div>
+      <button class="secondary" id="clearPetBtn" type="button">Clear Kucing</button>
+    </div>
+    <div class="pos" id="petPos">Kucing: belum dipasang</div>
+
+    <div class="field" style="margin-top:10px;">
+      <label for="petQuestion">Soal Kucing</label>
+      <input id="petQuestion" type="text" value="1+1=?">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="petCorrectAnswer">Jawaban Benar</label>
+        <input id="petCorrectAnswer" type="text" value="2">
+      </div>
+      <div class="field">
+        <label for="petWrongAnswer1">Jawaban Salah 1</label>
+        <input id="petWrongAnswer1" type="text" value="3">
+      </div>
+    </div>
+    <div class="field">
+      <label for="petWrongAnswer2">Jawaban Salah 2</label>
+      <input id="petWrongAnswer2" type="text" value="4">
+    </div>
+    <div class="pos">Catatan: isi minimal 1 jawaban benar dan 1 jawaban salah.</div>
+
+    <div style="margin-top:10px;">
+      <button id="addHomeBtn" type="button">Tambah Home</button>
+      <div id="homeList" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="marker-row">
+      <button onclick="exportObject()">Generate Object</button>
+      <button class="secondary" id="saveToFileBtn" type="button" style="display:none;">💾 Save to File</button>
+      <button class="secondary" id="copyCodeBtn" type="button">Copy Code</button>
+    </div>
+    <textarea id="output"></textarea>
+  </div>
+
+  <div id="grid" class="grid"></div>
+
+  <img id="sprite" src="jalan3x4a.png" style="display:none;" alt="sprite">
+
+  <script>
+    const tileMapPos = {
+      cross: [0, 0],
+      straightLR: [0, 3],
+      straightUD: [1, 3],
+      grass: [2, 3],
+      tDown: [1, 0],
+      tLeft: [2, 0],
+      tUp: [0, 1],
+      tRight: [1, 1],
+      cornerDL: [2, 1],
+      cornerDR: [0, 2],
+      cornerUR: [1, 2],
+      cornerUL: [2, 2]
+    };
+
+    const tileTypes = Object.keys(tileMapPos);
+
+    let mapData = [];
+    let gridCells = [];
+    let selectedTile = 'grass';
+
+    let start = null;
+    let homes = [];
+    let homeCounter = 1;
+    let pet = { pos: null };
+
+    const sprite = document.getElementById('sprite');
+    const gridEl = document.getElementById('grid');
+    const tilesDiv = document.getElementById('tiles');
+    const homeListEl = document.getElementById('homeList');
+    const startPosEl = document.getElementById('startPos');
+    const petPosEl = document.getElementById('petPos');
+    const levelIdInput = document.getElementById('levelId');
+    const levelTitleInput = document.getElementById('levelTitle');
+    const levelQuestionInput = document.getElementById('levelQuestion');
+    const importQuestionIndexInput = document.getElementById('importQuestionIndex');
+    const jsonFileInput = document.getElementById('jsonFileInput');
+    const importJsonInput = document.getElementById('importJson');
+    const importStatusEl = document.getElementById('importStatus');
+    const petQuestionInput = document.getElementById('petQuestion');
+    const petCorrectAnswerInput = document.getElementById('petCorrectAnswer');
+    const petWrongAnswer1Input = document.getElementById('petWrongAnswer1');
+    const petWrongAnswer2Input = document.getElementById('petWrongAnswer2');
+    const outputEl = document.getElementById('output');
+
+    const startToken = document.getElementById('startToken');
+    const clearStartBtn = document.getElementById('clearStartBtn');
+    const petToken = document.getElementById('petToken');
+    const clearPetBtn = document.getElementById('clearPetBtn');
+    const addHomeBtn = document.getElementById('addHomeBtn');
+    const loadJsonBtn = document.getElementById('loadJsonBtn');
+    const clearImportBtn = document.getElementById('clearImportBtn');
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+
+    function syncTitleFromId() {
+      const id = Number(levelIdInput.value) || 0;
+      levelTitleInput.value = `Level ${id}`;
+    }
+
+    levelIdInput.addEventListener('input', syncTitleFromId);
+
+    startToken.ondragstart = (e) => {
+      e.dataTransfer.setData('markerType', 'start');
+      e.dataTransfer.effectAllowed = 'move';
+    };
+
+    petToken.ondragstart = (e) => {
+      e.dataTransfer.setData('markerType', 'pet');
+      e.dataTransfer.effectAllowed = 'move';
+    };
+
+    clearStartBtn.onclick = () => {
+      start = null;
+      renderAllCells();
+      updateMarkerInfo();
+    };
+
+    clearPetBtn.onclick = () => {
+      pet.pos = null;
+      renderAllCells();
+      updateMarkerInfo();
+    };
+
+    addHomeBtn.onclick = () => {
+      homes.push(makeHome('', false));
+      syncHomesFromQuestion();
+      renderHomes();
+      renderAllCells();
+    };
+
+    clearImportBtn.onclick = () => {
+      importJsonInput.value = '';
+      importStatusEl.textContent = 'Input JSON dibersihkan.';
+      importStatusEl.style.color = '#cbd5e1';
+      if (jsonFileInput) {
+        jsonFileInput.value = '';
+      }
+    };
+
+    function makeHome(label, correct) {
+      return {
+        id: homeCounter++,
+        label,
+        correct,
+        pos: null
+      };
+    }
+
+    function evaluateQuestion(question) {
+      const sanitized = question.trim();
+
+      if (!sanitized) return null;
+      if (!/^[\d+\-*/().\s]+$/.test(sanitized)) return null;
+
+      try {
+        const value = Function(`"use strict"; return (${sanitized});`)();
+        if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+        return value;
+      } catch {
+        return null;
+      }
+    }
+
+    function formatAnswer(value) {
+      const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function randomWrongLabel(correctValue, usedLabels) {
+      const offsets = [-2, -1, 1, 2];
+
+      for (let tries = 0; tries < 24; tries++) {
+        const offset = offsets[Math.floor(Math.random() * offsets.length)];
+        const candidate = formatAnswer(correctValue + offset);
+        if (!usedLabels.has(candidate)) return candidate;
+      }
+
+      let fallback = correctValue + 3;
+      let label = formatAnswer(fallback);
+      while (usedLabels.has(label)) {
+        fallback += 1;
+        label = formatAnswer(fallback);
+      }
+      return label;
+    }
+
+    function syncHomesFromQuestion() {
+      if (homes.length === 0) {
+        homes.push(makeHome('', true));
+      }
+
+      const answer = evaluateQuestion(levelQuestionInput.value);
+
+      homes.forEach((home, index) => {
+        home.correct = index === 0;
+      });
+
+      if (answer === null) {
+        homes[0].label = '?';
+        for (let i = 1; i < homes.length; i++) {
+          homes[i].label = '-';
+        }
+        return;
+      }
+
+      const correctLabel = formatAnswer(answer);
+      homes[0].label = correctLabel;
+
+      const used = new Set([correctLabel]);
+      for (let i = 1; i < homes.length; i++) {
+        const wrong = randomWrongLabel(answer, used);
+        homes[i].label = wrong;
+        used.add(wrong);
+      }
+    }
+
+    levelQuestionInput.addEventListener('input', () => {
+      syncHomesFromQuestion();
+      renderHomes();
+      renderAllCells();
+    });
+
+    async function copyOutputCode() {
+      if (!outputEl.value.trim()) {
+        exportObject();
+      }
+
+      try {
+        await navigator.clipboard.writeText(outputEl.value);
+      } catch {
+        outputEl.select();
+        document.execCommand('copy');
+      }
+
+      const oldText = copyCodeBtn.textContent;
+      copyCodeBtn.textContent = 'Copied!';
+      setTimeout(() => {
+        copyCodeBtn.textContent = oldText;
+      }, 1200);
+    }
+
+    copyCodeBtn.addEventListener('click', copyOutputCode);
+
+    function setImportStatus(message, isError = false) {
+      importStatusEl.textContent = message;
+      importStatusEl.style.color = isError ? '#fca5a5' : '#86efac';
+    }
+
+    function toInt(value, fallback = 0) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return fallback;
+      return Math.trunc(num);
+    }
+
+    function normalizePos(rawPos, rows, cols) {
+      if (!rawPos || typeof rawPos !== 'object') return null;
+
+      const row = toInt(rawPos.row, NaN);
+      const col = toInt(rawPos.col, NaN);
+      if (!Number.isFinite(row) || !Number.isFinite(col)) return null;
+      if (row < 0 || row >= rows || col < 0 || col >= cols) return null;
+
+      return { row, col };
+    }
+
+    function normalizeMap(rawMap) {
+      if (!Array.isArray(rawMap) || rawMap.length === 0) return null;
+
+      const rows = rawMap.filter((row) => Array.isArray(row));
+      if (rows.length === 0) return null;
+
+      const maxCols = rows.reduce((max, row) => Math.max(max, row.length), 0);
+      if (maxCols <= 0) return null;
+
+      return rows.map((row) => {
+        const normalizedRow = [];
+        for (let c = 0; c < maxCols; c++) {
+          const tile = row[c];
+          normalizedRow.push(tileTypes.includes(tile) ? tile : 'grass');
+        }
+        return normalizedRow;
+      });
+    }
+
+    function normalizeHomes(rawHomes, rows, cols) {
+      if (!Array.isArray(rawHomes)) return [];
+
+      const result = rawHomes
+        .map((home) => {
+          const pos = normalizePos(home?.pos, rows, cols);
+          if (!pos) return null;
+          return {
+            pos,
+            label: home?.label != null ? String(home.label) : '',
+            correct: !!home?.correct
+          };
+        })
+        .filter(Boolean);
+
+      if (result.length > 0 && !result.some((home) => home.correct)) {
+        result[0].correct = true;
+      }
+
+      return result;
+    }
+
+    function normalizePet(rawPet, rows, cols) {
+      if (!rawPet || typeof rawPet !== 'object') {
+        return {
+          pos: null,
+          question: '',
+          correctLabel: '',
+          wrongLabels: ['', '']
+        };
+      }
+
+      const answers = Array.isArray(rawPet.answers) ? rawPet.answers : [];
+      const correctAnswer = answers.find((answer) => answer && answer.correct);
+      const wrongAnswers = answers
+        .filter((answer) => answer && !answer.correct)
+        .map((answer) => String(answer.label ?? ''));
+
+      return {
+        pos: normalizePos(rawPet.pos, rows, cols),
+        question: rawPet.question != null ? String(rawPet.question) : '',
+        correctLabel: correctAnswer ? String(correctAnswer.label ?? '') : '',
+        wrongLabels: [wrongAnswers[0] || '', wrongAnswers[1] || '']
+      };
+    }
+
+    function parseImportJsonText(rawText) {
+      const trimmed = rawText.trim();
+      if (!trimmed) {
+        throw new Error('Input JSON masih kosong.');
+      }
+
+      let cleaned = trimmed
+        .replace(/,\s*([}\]])/g, '$1')
+        .replace(/,\s*$/g, '');
+
+      return JSON.parse(cleaned);
+    }
+
+    function getQuestionFromParsedJson(parsed) {
+      const questionIndex = Math.max(0, (toInt(importQuestionIndexInput.value, 1) || 1) - 1);
+
+      if (Array.isArray(parsed)) {
+        const question = parsed[questionIndex] ?? parsed[0];
+        if (!question || typeof question !== 'object') {
+          throw new Error('Array JSON tidak berisi object soal.');
+        }
+        return {
+          meta: {},
+          question,
+          fromLevelObject: false
+        };
+      }
+
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('Format JSON tidak dikenali.');
+      }
+
+      if (Array.isArray(parsed.questions)) {
+        const question = parsed.questions[questionIndex] ?? parsed.questions[0];
+        if (!question || typeof question !== 'object') {
+          throw new Error('Level JSON tidak punya data questions yang valid.');
+        }
+        return {
+          meta: parsed,
+          question,
+          fromLevelObject: true
+        };
+      }
+
+      return {
+        meta: parsed,
+        question: parsed,
+        fromLevelObject: false
+      };
+    }
+
+    function applyImportedQuestion(parsed) {
+      const selected = getQuestionFromParsedJson(parsed);
+      const meta = selected.meta ?? {};
+      const questionObj = selected.question ?? {};
+
+      const mergedMap = normalizeMap(questionObj.map ?? meta.map);
+      if (!mergedMap) {
+        throw new Error('Map tidak valid. Pastikan ada "map" berupa array 2D.');
+      }
+
+      const rows = mergedMap.length;
+      const cols = mergedMap[0].length;
+
+      const mergedStart = normalizePos(questionObj.start ?? meta.start, rows, cols);
+      const mergedHomes = normalizeHomes(questionObj.homes ?? meta.homes, rows, cols);
+      const mergedPet = normalizePet(questionObj.pet ?? meta.pet, rows, cols);
+      const mergedQuestion = questionObj.question != null
+        ? String(questionObj.question)
+        : (meta.question != null ? String(meta.question) : '');
+
+      if (meta.id != null && Number.isFinite(Number(meta.id))) {
+        levelIdInput.value = String(toInt(meta.id, 0));
+      }
+      if (typeof meta.title === 'string' && meta.title.trim()) {
+        levelTitleInput.value = meta.title.trim();
+      }
+
+      levelQuestionInput.value = mergedQuestion;
+
+      document.getElementById('rows').value = rows;
+      document.getElementById('cols').value = cols;
+      createGrid();
+
+      mapData = mergedMap.map((row) => row.slice());
+      start = mergedStart;
+
+      homeCounter = 1;
+      homes = mergedHomes.map((home) => ({
+        id: homeCounter++,
+        label: home.label,
+        correct: !!home.correct,
+        pos: { row: home.pos.row, col: home.pos.col }
+      }));
+
+      pet = { pos: mergedPet.pos ? { row: mergedPet.pos.row, col: mergedPet.pos.col } : null };
+      petQuestionInput.value = mergedPet.question;
+      petCorrectAnswerInput.value = mergedPet.correctLabel;
+      petWrongAnswer1Input.value = mergedPet.wrongLabels[0] || '';
+      petWrongAnswer2Input.value = mergedPet.wrongLabels[1] || '';
+
+      renderHomes();
+      renderAllCells();
+      updateMarkerInfo();
+
+      const loadedPart = selected.fromLevelObject ? 'level/questions[]' : 'question object';
+      setImportStatus(`JSON berhasil di-load dari ${loadedPart}.`);
+    }
+
+    function loadFromImportTextarea() {
+      try {
+        const parsed = parseImportJsonText(importJsonInput.value);
+        applyImportedQuestion(parsed);
+      } catch (error) {
+        setImportStatus(`Gagal load JSON: ${error.message}`, true);
+      }
+    }
+
+    loadJsonBtn.addEventListener('click', loadFromImportTextarea);
+
+    jsonFileInput.addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        importJsonInput.value = text;
+        const parsed = parseImportJsonText(text);
+        applyImportedQuestion(parsed);
+      } catch (error) {
+        setImportStatus(`Gagal baca file JSON: ${error.message}`, true);
+      }
+    });
+
+    function clearMarkerOnCell(row, col, skipHomeId = null) {
+      if (start && start.row === row && start.col === col) {
+        start = null;
+      }
+
+      if (pet.pos && pet.pos.row === row && pet.pos.col === col) {
+        pet.pos = null;
+      }
+
+      homes.forEach((home) => {
+        if (home.id === skipHomeId) return;
+        if (home.pos && home.pos.row === row && home.pos.col === col) {
+          home.pos = null;
+        }
+      });
+    }
+
+    function applySprite(el, type) {
+      const [c, r] = tileMapPos[type];
+      el.style.backgroundImage = `url(${sprite.src})`;
+      el.style.backgroundSize = '300% 400%';
+      el.style.backgroundPosition = `${c * 50}% ${r * 33.33}%`;
+    }
+
+    function selectTile(type) {
+      selectedTile = type;
+      document.querySelectorAll('.tile').forEach((t) => t.classList.remove('selected'));
+      const target = document.querySelector(`.tile[data-type="${type}"]`);
+      if (target) target.classList.add('selected');
+    }
+
+    tileTypes.forEach((type) => {
+      const el = document.createElement('div');
+      el.className = 'tile';
+      el.dataset.type = type;
+      el.draggable = true;
+
+      applySprite(el, type);
+
+      el.ondragstart = (e) => {
+        e.dataTransfer.setData('tile', type);
+        e.dataTransfer.effectAllowed = 'move';
+      };
+
+      el.onclick = () => selectTile(type);
+
+      tilesDiv.appendChild(el);
+    });
+
+    function createGrid() {
+      const rows = Math.max(1, +document.getElementById('rows').value || 1);
+      const cols = Math.max(1, +document.getElementById('cols').value || 1);
+
+      gridEl.style.gridTemplateColumns = `repeat(${cols}, 50px)`;
+      gridEl.innerHTML = '';
+
+      mapData = [];
+      gridCells = [];
+
+      for (let r = 0; r < rows; r++) {
+        const rowData = [];
+        const rowCells = [];
+
+        for (let c = 0; c < cols; c++) {
+          rowData.push('grass');
+
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+
+          cell.onclick = () => {
+            mapData[r][c] = selectedTile;
+            renderCell(r, c);
+          };
+
+          cell.ondragover = (e) => e.preventDefault();
+
+          cell.ondrop = (e) => {
+            e.preventDefault();
+            const tile = e.dataTransfer.getData('tile');
+            const markerType = e.dataTransfer.getData('markerType');
+            const markerHomeId = e.dataTransfer.getData('markerHomeId');
+
+            if (tile) {
+              mapData[r][c] = tile;
+              renderCell(r, c);
+              return;
+            }
+
+            if (markerType === 'start') {
+              clearMarkerOnCell(r, c);
+              start = { row: r, col: c };
+              renderHomes();
+              renderAllCells();
+              updateMarkerInfo();
+              return;
+            }
+
+            if (markerType === 'home') {
+              const home = homes.find((item) => String(item.id) === markerHomeId);
+              if (!home) return;
+
+              clearMarkerOnCell(r, c, home.id);
+              home.pos = { row: r, col: c };
+              renderHomes();
+              renderAllCells();
+              updateMarkerInfo();
+              return;
+            }
+
+            if (markerType === 'pet') {
+              clearMarkerOnCell(r, c);
+              pet.pos = { row: r, col: c };
+              renderHomes();
+              renderAllCells();
+              updateMarkerInfo();
+            }
+          };
+
+          gridEl.appendChild(cell);
+          rowCells.push(cell);
+        }
+
+        mapData.push(rowData);
+        gridCells.push(rowCells);
+      }
+
+      if (start && (start.row >= rows || start.col >= cols)) {
+        start = null;
+      }
+
+      homes.forEach((home) => {
+        if (home.pos && (home.pos.row >= rows || home.pos.col >= cols)) {
+          home.pos = null;
+        }
+      });
+
+      if (pet.pos && (pet.pos.row >= rows || pet.pos.col >= cols)) {
+        pet.pos = null;
+      }
+
+      renderHomes();
+      renderAllCells();
+      updateMarkerInfo();
+    }
+
+    function markerAt(r, c) {
+      if (start && start.row === r && start.col === c) {
+        return { kind: 'start', text: 'S' };
+      }
+
+      if (pet.pos && pet.pos.row === r && pet.pos.col === c) {
+        return { kind: 'pet', text: 'C' };
+      }
+
+      const home = homes.find((item) => item.pos && item.pos.row === r && item.pos.col === c);
+      if (home) {
+        return { kind: home.correct ? 'home-correct' : 'home', text: home.label || 'H' };
+      }
+
+      return null;
+    }
+
+    function renderCell(r, c) {
+      const cell = gridCells[r]?.[c];
+      if (!cell) return;
+
+      applySprite(cell, mapData[r][c]);
+
+      const oldBadge = cell.querySelector('.marker-badge');
+      if (oldBadge) oldBadge.remove();
+
+      const marker = markerAt(r, c);
+      if (!marker) return;
+
+      const badge = document.createElement('div');
+      badge.className = `marker-badge ${marker.kind}`;
+      badge.textContent = marker.text;
+      cell.appendChild(badge);
+    }
+
+    function renderAllCells() {
+      for (let r = 0; r < mapData.length; r++) {
+        for (let c = 0; c < mapData[r].length; c++) {
+          renderCell(r, c);
+        }
+      }
+    }
+
+    function renderHomes() {
+      homeListEl.innerHTML = '';
+
+      homes.forEach((home, index) => {
+        const item = document.createElement('div');
+        item.className = 'home-item';
+        if (home.correct) {
+          item.classList.add('correct-home');
+        }
+
+        const top = document.createElement('div');
+        top.className = 'marker-row';
+
+        const token = document.createElement('div');
+        token.className = 'marker-token home';
+        if (home.correct) {
+          token.classList.add('home-correct');
+        }
+        token.draggable = true;
+        token.textContent = `HOME ${index + 1}`;
+        token.ondragstart = (e) => {
+          e.dataTransfer.setData('markerType', 'home');
+          e.dataTransfer.setData('markerHomeId', String(home.id));
+          e.dataTransfer.effectAllowed = 'move';
+        };
+
+        const pos = document.createElement('div');
+        pos.className = 'pos';
+        pos.textContent = home.pos ? `Pos: (${home.pos.row}, ${home.pos.col})` : 'Pos: belum dipasang';
+
+        top.appendChild(token);
+        top.appendChild(pos);
+
+        const answerInfo = document.createElement('div');
+        answerInfo.className = 'pos';
+        answerInfo.textContent = `Label: ${home.label || '-'} | Correct: ${home.correct ? 'true' : 'false'}`;
+
+        const controls = document.createElement('div');
+        controls.className = 'marker-row';
+
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'secondary';
+        clearBtn.textContent = 'Clear Pos';
+        clearBtn.onclick = () => {
+          home.pos = null;
+          renderHomes();
+          renderAllCells();
+        };
+
+        controls.appendChild(clearBtn);
+
+        if (index > 0) {
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'secondary';
+          deleteBtn.textContent = 'Hapus';
+          deleteBtn.onclick = () => {
+            homes = homes.filter((h) => h.id !== home.id);
+            syncHomesFromQuestion();
+            renderHomes();
+            renderAllCells();
+          };
+          controls.appendChild(deleteBtn);
+        }
+
+        item.appendChild(top);
+        item.appendChild(answerInfo);
+        item.appendChild(controls);
+
+        homeListEl.appendChild(item);
+      });
+    }
+
+    function updateMarkerInfo() {
+      if (start) {
+        startPosEl.textContent = `Start: (${start.row}, ${start.col})`;
+      } else {
+        startPosEl.textContent = 'Start: belum dipasang';
+      }
+
+      if (pet.pos) {
+        petPosEl.textContent = `Kucing: (${pet.pos.row}, ${pet.pos.col})`;
+      } else {
+        petPosEl.textContent = 'Kucing: belum dipasang';
+      }
+    }
+
+    function quoteSingle(str) {
+      return String(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\n/g, '\\n');
+    }
+
+    function formatQuestionObject(data) {
+      let result = '{\n';
+      result += `  "question": ${JSON.stringify(data.question)},\n`;
+      result += `  "map": [\n`;
+
+      data.map.forEach((row, i) => {
+        const rowStr = row.map(cell => JSON.stringify(cell)).join(', ');
+        result += `    [${rowStr}]`;
+        if (i < data.map.length - 1) result += ',';
+        result += '\n';
+      });
+
+      result += `  ],\n`;
+      result += `  "start": ${JSON.stringify(data.start).replace(/ /g, '')},\n`;
+      result += `  "homes": ${JSON.stringify(data.homes, null, 2).split('\n').map((l, i) => i === 0 ? l : '  ' + l).join('\n')}`;
+
+      if (data.pet) {
+        result += ',\n';
+        result += `  "pet": ${JSON.stringify(data.pet, null, 2).split('\n').map((l, i) => i === 0 ? l : '  ' + l).join('\n')}\n`;
+      } else {
+        result += '\n';
+      }
+
+      result += '},';
+
+      return result;
+    }
+
+    function buildPetConfig() {
+      if (!pet.pos) {
+        return null;
+      }
+
+      const question = petQuestionInput.value.trim() || 'Soal kucing';
+      const correctLabel = petCorrectAnswerInput.value.trim() || '?';
+      const wrongLabels = [petWrongAnswer1Input.value.trim(), petWrongAnswer2Input.value.trim()]
+        .filter(Boolean);
+
+      if (wrongLabels.length === 0) {
+        wrongLabels.push(correctLabel === '-' ? '0' : '-');
+      }
+
+      const answers = [{ label: correctLabel, correct: true }];
+      wrongLabels.forEach((label) => {
+        answers.push({ label, correct: false });
+      });
+
+      return {
+        pos: { row: pet.pos.row, col: pet.pos.col },
+        question,
+        answers
+      };
+    }
+
+    function exportObject() {
+      syncHomesFromQuestion();
+      renderHomes();
+      renderAllCells();
+
+      const question = document.getElementById('levelQuestion').value.trim();
+
+      const data = {
+        question,
+        map: mapData,
+        start: start ? { row: start.row, col: start.col } : { row: 0, col: 0 },
+        homes: homes
+          .filter((home) => home.pos)
+          .map((home) => ({
+            pos: { row: home.pos.row, col: home.pos.col },
+            label: home.label,
+            correct: !!home.correct
+          }))
+      };
+
+      const petConfig = buildPetConfig();
+      if (petConfig) {
+        data.pet = petConfig;
+      }
+
+      outputEl.value = formatQuestionObject(data);
+    }
+
+    homes = [
+      makeHome('', true),
+      makeHome('', false)
+    ];
+
+    selectTile('grass');
+    syncHomesFromQuestion();
+    renderHomes();
+    createGrid();
+
+    // ─── Level Browser (Direct Pattern - Probing Mode) ───────────────
+    const levelSelect = document.getElementById('levelSelect');
+    const questionNav = document.getElementById('questionNav');
+    const saveToFileBtn = document.getElementById('saveToFileBtn');
+
+    let loadedLevels = [];
+    let activeSelection = null;
+    let isFileSystemAccessSupported = typeof window.showDirectoryPicker === 'function';
+
+    // Start Probing
+    probeLevels();
+
+    async function probeLevels() {
+      levelSelect.innerHTML = '<option value="" disabled selected>Mendeteksi levels…</option>';
+      const found = [];
+      const MAX_PROBE = 50;
+
+      for (let i = 1; i <= MAX_PROBE; i++) {
+        const fileName = `${i}.json`;
+        try {
+          const res = await fetch(`../levels/${fileName}`);
+          // Pada protokol file://, res.ok bisa bernilai false dan status 0 meskipun sukses.
+          if (!res.ok && res.status !== 0) break; 
+          
+          const parsed = await res.json();
+          found.push({ fileName, parsed });
+        } catch (e) {
+          break; // Stop at first error
+        }
+      }
+
+      loadedLevels = found;
+      renderLevelDropdown();
+      
+      if (found.length > 0) {
+        // Auto load first level
+        loadLevel(0);
+      } else {
+        levelSelect.innerHTML = '<option value="" disabled>Tidak ada level ditemukan</option>';
+      }
+    }
+
+    function renderLevelDropdown() {
+      levelSelect.innerHTML = '';
+      loadedLevels.forEach((level, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = getLevelDisplayName(level.parsed, level.fileName);
+        levelSelect.appendChild(opt);
+      });
+
+      levelSelect.onchange = (e) => loadLevel(parseInt(e.target.value));
+    }
+
+    function loadLevel(idx) {
+      const level = loadedLevels[idx];
+      if (!level) return;
+
+      levelSelect.value = idx;
+      renderQuestionNav(idx);
+      
+      // Auto select first question of that level
+      loadLevelQuestion(idx, 0, level.parsed, getQuestions(level.parsed)[0]);
+    }
+
+    function renderQuestionNav(levelIdx) {
+      const level = loadedLevels[levelIdx];
+      const questions = getQuestions(level.parsed);
+      questionNav.innerHTML = '';
+
+      questions.forEach((q, qIdx) => {
+        const btn = document.createElement('button');
+        btn.className = 'q-btn';
+        btn.type = 'button';
+        btn.id = `q-btn-${levelIdx}-${qIdx}`;
+
+        const num = document.createElement('div');
+        num.textContent = qIdx + 1;
+
+        const qText = document.createElement('small');
+        qText.textContent = q.question || 'Soal';
+
+        btn.appendChild(num);
+        btn.appendChild(qText);
+
+        btn.onclick = () => loadLevelQuestion(levelIdx, qIdx, level.parsed, q);
+        questionNav.appendChild(btn);
+      });
+
+      updateActiveNavBtn(levelIdx, 0);
+    }
+
+    function updateActiveNavBtn(levelIdx, qIdx) {
+      document.querySelectorAll('.q-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById(`q-btn-${levelIdx}-${qIdx}`);
+      if (activeBtn) activeBtn.classList.add('active');
+    }
+
+    function getLevelDisplayName(parsed, fileName) {
+      if (parsed?.title) return parsed.title;
+      if (parsed?.id != null) return `Level ${parsed.id}`;
+      return fileName.replace(/\.json$/i, '');
+    }
+
+    function getQuestions(parsed) {
+      if (Array.isArray(parsed?.questions)) return parsed.questions;
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed?.map) return [parsed];
+      return [];
+    }
+
+    function loadLevelQuestion(levelIdx, qIdx, parsed, questionObj) {
+      const meta = {
+        id: parsed?.id ?? null,
+        title: parsed?.title ?? null,
+        questions: Array.isArray(parsed?.questions) ? parsed.questions : [questionObj]
+      };
+
+      importQuestionIndexInput.value = String(qIdx + 1);
+
+      try {
+        applyImportedQuestion(meta);
+        activeSelection = { levelIndex: levelIdx, questionIndex: qIdx };
+        updateActiveNavBtn(levelIdx, qIdx);
+        document.querySelector('.panel').scrollTop = 0;
+      } catch (err) {
+        setImportStatus(`Gagal load soal: ${err.message}`, true);
+      }
+    }
+
+    // ─── Save Logic (Always download since we aren't using handles here) ───
+    saveToFileBtn.style.display = 'inline-block';
+    saveToFileBtn.textContent = '📥 Download Updated Level';
+
+    saveToFileBtn.addEventListener('click', async () => {
+      if (activeSelection === null) {
+        alert('Pilih level terlebih dahulu.');
+        return;
+      }
+
+      const level = loadedLevels[activeSelection.levelIndex];
+      exportObject(); 
+      const currentQuestionJson = outputEl.value.replace(/,$/, ''); 
+      const currentQuestionObj = JSON.parse(currentQuestionJson);
+
+      const updatedParsed = JSON.parse(JSON.stringify(level.parsed));
+      if (Array.isArray(updatedParsed.questions)) {
+        updatedParsed.questions[activeSelection.questionIndex] = currentQuestionObj;
+      } else if (Array.isArray(updatedParsed)) {
+        updatedParsed[activeSelection.questionIndex] = currentQuestionObj;
+      } else {
+        Object.assign(updatedParsed, currentQuestionObj);
+      }
+
+      const blob = new Blob([JSON.stringify(updatedParsed, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = level.fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      level.parsed = updatedParsed;
+      alert(`Berhasil generate ${level.fileName}. Silakan overwrite ke folder levels manual.`);
+    });
+
+  </script>
+
+</body>
+
+</html>

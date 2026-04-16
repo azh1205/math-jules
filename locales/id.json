@@ -1,0 +1,29 @@
+{
+  "start": {
+    "title": "Petualangan Matematika",
+    "hint": "Petualangan berhitung ala RPG",
+    "start": "Mulai",
+    "settings": "Pengaturan"
+  },
+  "settings": {
+    "title": "Pengaturan",
+    "language": "Bahasa",
+    "english": "Inggris",
+    "indonesian": "Indonesia",
+    "back": "Kembali"
+  },
+  "levels": {
+    "title": "Pilih Level",
+    "lockedSuffix": " (Terkunci)",
+    "comingSoon": "Level {level} (Segera)",
+    "back": "Kembali"
+  },
+  "game": {
+    "levelButton": "Level",
+    "win": "Benar! Kamu Menang",
+    "wrong": "Oops, Salah Rumah",
+    "continue": "Lanjutkan",
+    "retry": "Ulang",
+    "chooseLevel": "Pilih Level"
+  }
+}

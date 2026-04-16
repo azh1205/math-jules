@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math ADV Levels Preview</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #10181a;
+            color: #f9f0d9;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+            color: #f9f0d9;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        select {
+            padding: 10px 16px;
+            background: #284349;
+            border: 2px solid #6ed7cf;
+            border-radius: 8px;
+            color: #ecfffd;
+            font-size: 14px;
+            min-width: 160px;
+            cursor: pointer;
+        }
+
+        .level-info {
+            text-align: center;
+            margin-bottom: 16px;
+            font-size: 18px;
+            color: #c8efe6;
+        }
+
+        .question-nav {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .q-btn {
+            width: 72px;
+            height: auto;
+            background: #3a9e7d;
+            border: 2px solid #dcfff4;
+            border-radius: 8px;
+            color: #f4fff8;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 8px 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .q-btn small {
+            font-size: 9px;
+            color: #c8efe6;
+            font-weight: normal;
+        }
+
+        .q-btn.active {
+            background: #4bb78f;
+            border-color: #f0fff9;
+            transform: scale(1.05);
+        }
+
+        .preview-wrapper {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .map-container {
+            background: #0b272a;
+            border: 3px solid #6ed7cf;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        #mapCanvas {
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .legend {
+            background: #17272b;
+            border: 2px solid #8ec9d4;
+            border-radius: 10px;
+            padding: 16px;
+            min-width: 220px;
+        }
+
+        .legend h3 {
+            margin-bottom: 12px;
+            color: #f9f0d9;
+            text-align: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid #8ec9d4;
+        }
+
+        .question-info {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #3a575b;
+        }
+
+        .question-info p {
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>📊 Math ADV Levels Preview</h1>
+
+        <div class="controls">
+            <select id="levelSelect">
+                <option value="1.json">Level 1</option>
+                <option value="2.json">Level 2</option>
+            </select>
+        </div>
+
+        <div class="level-info" id="levelTitle">Loading...</div>
+
+        <div class="question-nav" id="questionNav"></div>
+
+        <div class="preview-wrapper">
+            <div class="map-container">
+                <img id="sprite" src="jalan3x4a.png" style="display:none;" alt="tileset">
+                <canvas id="mapCanvas" width="522" height="464"></canvas>
+            </div>
+
+            <div class="legend">
+                <h3>Legend</h3>
+
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f2c06e;"></div>
+                    <span>Jalan</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2a6e2e;"></div>
+                    <span>Rumput</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #39c1ff;"></div>
+                    <span>Posisi Start</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #22c55e;"></div>
+                    <span>Home Benar</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ef4444;"></div>
+                    <span>Home Salah</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #9333ea;"></div>
+                    <span>Kucing</span>
+                </div>
+
+                <div class="question-info">
+                    <p><strong>Pertanyaan:</strong> <span id="questionText">-</span></p>
+                    <p><strong>Soal ke:</strong> <span id="questionIndex">-</span></p>
+                    <p><strong>Total Homes:</strong> <span id="homeCount">-</span></p>
+                    <p><strong>Posisi Kucing:</strong> <span id="petPosInfo">-</span></p>
+                    <p><strong>Soal Kucing:</strong> <span id="petQuestionText">-</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TILE_SIZE = 58;
+        const canvas = document.getElementById('mapCanvas');
+        const ctx = canvas.getContext('2d');
+        const levelSelect = document.getElementById('levelSelect');
+        const questionNav = document.getElementById('questionNav');
+        const sprite = document.getElementById('sprite');
+
+        let currentLevelData = null;
+        let currentQuestionIndex = 0;
+
+        const tileMapPos = {
+            cross: [0, 0],
+            straightLR: [0, 3],
+            straightUD: [1, 3],
+            grass: [2, 3],
+            tDown: [1, 0],
+            tLeft: [2, 0],
+            tUp: [0, 1],
+            tRight: [1, 1],
+            cornerDL: [2, 1],
+            cornerDR: [0, 2],
+            cornerUR: [1, 2],
+            cornerUL: [2, 2]
+        };
+
+        async function loadLevel(filename) {
+            try {
+                const res = await fetch(`../levels/${filename}`);
+                currentLevelData = await res.json();
+
+                document.getElementById('levelTitle').textContent = currentLevelData.title;
+
+                // Generate question buttons
+                questionNav.innerHTML = '';
+                currentLevelData.questions.forEach((q, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'q-btn';
+
+                    const numSpan = document.createElement('div');
+                    numSpan.textContent = i + 1;
+
+                    const qSpan = document.createElement('small');
+                    qSpan.textContent = q.question;
+
+                    btn.appendChild(numSpan);
+                    btn.appendChild(qSpan);
+
+                    btn.onclick = () => selectQuestion(i);
+                    questionNav.appendChild(btn);
+                });
+
+                selectQuestion(0);
+
+            } catch (err) {
+                alert('Gagal load level: ' + err.message);
+            }
+        }
+
+        function selectQuestion(index) {
+            currentQuestionIndex = index;
+
+            // Update active button
+            document.querySelectorAll('.q-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i === index);
+            });
+
+            const q = currentLevelData.questions[index];
+            const homes = q.homes ?? currentLevelData.homes ?? [];
+            const pet = q.pet ?? currentLevelData.pet ?? null;
+
+            // Update info
+            document.getElementById('questionText').textContent = q.question;
+            document.getElementById('questionIndex').textContent = `${index + 1} / ${currentLevelData.questions.length}`;
+            document.getElementById('homeCount').textContent = homes.length;
+            document.getElementById('petPosInfo').textContent = pet ? `(${pet.pos.row}, ${pet.pos.col})` : '-';
+            document.getElementById('petQuestionText').textContent = pet?.question || '-';
+
+            drawMap(q);
+        }
+
+        function drawMap(question) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const map = question.map ?? currentLevelData.map ?? [];
+            const start = question.start ?? currentLevelData.start ?? { row: 0, col: 0 };
+            const homes = question.homes ?? currentLevelData.homes ?? [];
+            const pet = question.pet ?? currentLevelData.pet ?? null;
+
+            canvas.width = (map[0]?.length ?? 0) * TILE_SIZE;
+            canvas.height = map.length * TILE_SIZE;
+
+            // Draw tiles
+            map.forEach((row, r) => {
+                row.forEach((tile, c) => {
+                    const [col, rowIndex] = tileMapPos[tile] || [2, 3];
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                    ctx.clip();
+
+                    ctx.drawImage(
+                        sprite,
+                        col * sprite.width / 3,
+                        rowIndex * sprite.height / 4,
+                        sprite.width / 3,
+                        sprite.height / 4,
+                        c * TILE_SIZE,
+                        r * TILE_SIZE,
+                        TILE_SIZE,
+                        TILE_SIZE
+                    );
+
+                    ctx.restore();
+                });
+            });
+
+            // Draw homes
+            homes.forEach(home => {
+                const x = home.pos.col * TILE_SIZE + TILE_SIZE / 2;
+                const y = home.pos.row * TILE_SIZE + TILE_SIZE / 2;
+
+                // Home circle
+                ctx.beginPath();
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.fillStyle = home.correct ? '#22c55e' : '#ef4444';
+                ctx.fill();
+                ctx.strokeStyle = home.correct ? '#86efac' : '#fca5a5';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Label text
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(home.label, x, y);
+            });
+
+            // Draw pet
+            if (pet && pet.pos) {
+                const petX = pet.pos.col * TILE_SIZE + TILE_SIZE / 2;
+                const petY = pet.pos.row * TILE_SIZE + TILE_SIZE / 2;
+
+                ctx.beginPath();
+                ctx.arc(petX, petY, 17, 0, Math.PI * 2);
+                ctx.fillStyle = '#9333ea';
+                ctx.fill();
+                ctx.strokeStyle = '#e9d5ff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#faf5ff';
+                ctx.font = 'bold 12px monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('CAT', petX, petY);
+            }
+
+            // Draw player start
+            const px = start.col * TILE_SIZE + TILE_SIZE / 2;
+            const py = start.row * TILE_SIZE + TILE_SIZE / 2;
+
+            ctx.beginPath();
+            ctx.arc(px, py, 18, 0, Math.PI * 2);
+            ctx.fillStyle = '#39c1ff';
+            ctx.fill();
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 16px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('👤', px, py);
+        }
+
+        // Init
+        levelSelect.addEventListener('change', (e) => {
+            loadLevel(e.target.value);
+        });
+
+        loadLevel('1.json');
+    </script>
+</body>
+
+</html>

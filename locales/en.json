@@ -1,0 +1,29 @@
+{
+  "start": {
+    "title": "Math Adventure",
+    "hint": "RPG-style math adventure",
+    "start": "Start",
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "english": "English",
+    "indonesian": "Indonesian",
+    "back": "Back"
+  },
+  "levels": {
+    "title": "Choose Level",
+    "lockedSuffix": " (Locked)",
+    "comingSoon": "Level {level} (Soon)",
+    "back": "Back"
+  },
+  "game": {
+    "levelButton": "Levels",
+    "win": "Correct! You Win",
+    "wrong": "Oops, Wrong House",
+    "continue": "Continue",
+    "retry": "Retry",
+    "chooseLevel": "Choose Level"
+  }
+}

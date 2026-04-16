@@ -1,0 +1,96 @@
+{
+  "id": 2,
+  "title": "Level 2",
+  "questions": [
+    {
+      "question": "1+1",
+      "map": [
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "straightLR", "straightLR", "tDown", "straightLR", "straightLR", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "straightUD", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "straightUD", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
+      ],
+      "start": {"row":3,"col":2},
+      "homes": [
+        {
+          "pos": {
+            "row": 3,
+            "col": 6
+          },
+          "label": "2",
+          "correct": true
+        }
+      ],
+      "pet": {
+        "pos": {
+          "row": 5,
+          "col": 4
+        },
+        "question": "1+1=?",
+        "answers": [
+          {
+            "label": "2",
+            "correct": true
+          },
+          {
+            "label": "3",
+            "correct": false
+          },
+          {
+            "label": "4",
+            "correct": false
+          }
+        ]
+      }
+    },
+    {
+      "question": "1+2",
+      "map": [
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "cornerDR", "straightLR", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "straightUD", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "straightLR", "straightLR", "tRight", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "cornerUR", "straightLR", "straightLR", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+        ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
+      ],
+      "start": {"row":3,"col":2},
+      "homes": [
+        {
+          "pos": {
+            "row": 4,
+            "col": 6
+          },
+          "label": "3",
+          "correct": true
+        }
+      ],
+      "pet": {
+        "pos": {
+          "row": 1,
+          "col": 5
+        },
+        "question": "2+2",
+        "answers": [
+          {
+            "label": "4",
+            "correct": true
+          },
+          {
+            "label": "3",
+            "correct": false
+          },
+          {
+            "label": "2",
+            "correct": false
+          }
+        ]
+      }
+    }
+  ]
+}
