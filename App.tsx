@@ -95,6 +95,19 @@ const LAST_LEVEL_ID = LEVELS[LEVELS.length - 1]?.id ?? FIRST_LEVEL_ID;
 const STORAGE_KEY_MAX_UNLOCKED_LEVEL = 'math-adv:max-unlocked-level-id';
 const STORAGE_KEY_LANGUAGE = 'math-adv:language';
 const STORAGE_KEY_LEVEL_PROGRESS = 'math-adv:level-progress';
+const HOME_COLORS: Record<string, string> = {
+  '0': '#ff5e5e', // Red
+  '1': '#5eff5e', // Green
+  '2': '#5e5eff', // Blue
+  '3': '#ffff5e', // Yellow
+  '4': '#ff5eff', // Magenta
+  '5': '#5effff', // Cyan
+  '6': '#ff8c00', // DarkOrange
+  '7': '#8a2be2', // BlueViolet
+  '8': '#ffd700', // Gold
+  '9': '#00ced1', // DarkCyan
+};
+
 const TRANSLATIONS: Record<Language, TranslationDictionary> = {
   en: require('./locales/en.json') as TranslationDictionary,
   id: require('./locales/id.json') as TranslationDictionary,
@@ -269,7 +282,15 @@ export default function App() {
 
   const activeMap = (currentQuestion.map ?? currentLevel.map) ?? [];
   const activeStart = (currentQuestion.start ?? currentLevel.start) ?? { row: 0, col: 0 };
-  const activeHomes = currentQuestion.homes;
+  const [activeHomes, setActiveHomes] = useState<HomeSpot[]>(currentQuestion.homes);
+  const [weatherEvent, setWeatherEvent] = useState(false);
+  const weatherCooldownRef = useRef(false);
+
+  useEffect(() => {
+    setActiveHomes(currentQuestion.homes);
+    setWeatherEvent(false);
+    weatherCooldownRef.current = false;
+  }, [currentQuestion]);
   const activePet = currentQuestion.pet ?? currentLevel.pet;
   const activeQuestion = currentQuestion.question;
 
@@ -1330,6 +1351,26 @@ export default function App() {
       setIsMoving(false);
       lastFrameRef.current = 0;
 
+      // Weather swap logic
+      const subId = currentQuestionIndex + 1;
+      if (currentLevel.id === 1 && subId >= 61 && !weatherCooldownRef.current) {
+        const nearHome = activeHomes.some(h => {
+          const dist = Math.abs(h.pos.row - nextPos.row) + Math.abs(h.pos.col - nextPos.col);
+          return dist <= 2;
+        });
+
+        if (nearHome && Math.random() < 0.3) {
+          weatherCooldownRef.current = true;
+          setWeatherEvent(true);
+          setTimeout(() => setWeatherEvent(false), 2000);
+
+          setActiveHomes(prev => {
+            const labels = prev.map(h => h.label).sort(() => Math.random() - 0.5);
+            return prev.map((h, i) => ({ ...h, label: labels[i] }));
+          });
+        }
+      }
+
       // Segera panggil onComplete jika ada, supaya gerakan smooth (Zero Gap)
       onComplete?.();
 
@@ -1726,7 +1767,14 @@ export default function App() {
                       },
                     ]}
                   >
-                    <Image source={require('./sprites/home.png')} style={styles.homeSprite} resizeMode="contain" />
+                    <Image
+                      source={require('./sprites/home.png')}
+                      style={[
+                        styles.homeSprite,
+                        { tintColor: HOME_COLORS[home.label[home.label.length - 1]] || '#ffffff' }
+                      ]}
+                      resizeMode="contain"
+                    />
                     <View
                       style={[
                         styles.homeBubble,
@@ -1875,6 +1923,11 @@ export default function App() {
         </View>
 
         <View style={styles.controller}>
+          {weatherEvent && (
+            <View style={styles.weatherAlert}>
+              <Text style={styles.weatherAlertText}>🌪️ WEATHER SWAP! 🌪️</Text>
+            </View>
+          )}
           <View style={styles.joystickWrap}>
             <View style={styles.joystickBase} {...joystickResponder.panHandlers}>
               <View pointerEvents="none" style={styles.joystickRing} />
@@ -2336,6 +2389,22 @@ const styles = StyleSheet.create({
   languageRow: {
     flexDirection: 'row',
     gap: 12,
+  },
+  weatherAlert: {
+    position: 'absolute',
+    top: -40,
+    backgroundColor: '#ffaa00',
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#fff',
+    zIndex: 100,
+  },
+  weatherAlertText: {
+    color: '#000',
+    fontFamily: PIXEL_FONT,
+    fontSize: 8,
   },
   langBtn: {
     backgroundColor: '#295247',
